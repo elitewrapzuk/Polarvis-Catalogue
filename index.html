@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#02050a">
+    <title>Polarvis Catalogue</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Rajdhani:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #02050a;
+            --card-bg: #0d1218;
+            --modal-bg: #141b24;
+            --ice-blue: #00f2ff;
+            --deep-ocean: #0051ff;
+            --text-main: #ffffff;
+            --text-muted: #8a9bb0;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --safe-area-top: env(safe-area-inset-top);
+            --safe-area-bottom: env(safe-area-inset-bottom);
+            --success-green: #00ff9d;
+            --danger-red: #ff4d4d;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Montserrat', sans-serif;
+            padding-top: calc(var(--safe-area-top) + 60px); 
+            padding-bottom: calc(var(--safe-area-bottom) + 20px);
+            overflow-x: hidden;
+        }
+
+        /* --- HEADER --- */
+        header {
+            position: fixed; top: 0; left: 0; width: 100%;
+            background: rgba(2, 5, 10, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            padding: max(15px, var(--safe-area-top)) 20px 15px;
+            z-index: 1000;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .logo { font-family: 'Rajdhani', sans-serif; font-weight: 800; font-size: 1.5rem; letter-spacing: 2px; }
+        .logo span { color: var(--ice-blue); }
+
+        /* --- TABS --- */
+        .tab-container {
+            position: sticky; top: 75px; 
+            background: var(--bg-dark);
+            padding: 10px 20px;
+            z-index: 900;
+            display: flex; gap: 10px;
+            box-shadow: 0 10px 20px -10px #000;
+        }
+        .tab-btn {
+            flex: 1;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .tab-btn.active {
+            background: rgba(0, 242, 255, 0.1);
+            border-color: var(--ice-blue);
+            color: var(--ice-blue);
+        }
+
+        /* --- GRID --- */
+        .film-container { padding: 20px; display: none; animation: fadeIn 0.4s ease; padding-bottom: 100px; }
+        .film-container.active { display: grid; gap: 15px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- CARD --- */
+        .film-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, border-color 0.2s;
+        }
+        .film-card:active { transform: scale(0.98); border-color: var(--ice-blue); }
+        .film-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--border-color);
+        }
+        .cat-neutral::before { background: #a0a0a0; }
+        .cat-mirror::before { background: var(--ice-blue); }
+        .cat-color::before { background: #d4af37; }
+        .cat-insulation::before { background: var(--deep-ocean); }
+        .cat-tech::before { background: #ff2a2a; }
+
+        .card-header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5px; }
+        .film-name { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1.2rem; margin: 0; color: #fff; }
+        .film-code { 
+            font-size: 0.7rem; font-weight: 700; 
+            background: rgba(255,255,255,0.1); padding: 3px 6px; border-radius: 4px;
+            color: var(--ice-blue);
+        }
+        .film-category { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 12px; display: block; }
+        .film-desc { font-size: 0.85rem; line-height: 1.5; color: #ccc; }
+        .tap-hint {
+            margin-top: 15px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.7rem; color: var(--text-muted); text-align: center; width: 100%; display: block;
+        }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+            z-index: 2000;
+            display: none; justify-content: center; align-items: flex-end; /* Align bottom for mobile feel */
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .modal-overlay.open { display: flex; opacity: 1; }
+        
+        .modal-card {
+            width: 100%; max-width: 500px;
+            height: 85vh; /* Tall modal */
+            background: var(--modal-bg);
+            border-top: 2px solid var(--ice-blue);
+            border-radius: 20px 20px 0 0;
+            padding: 25px;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+            transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            overflow-y: auto;
+            position: relative;
+        }
+        /* Desktop tweak */
+        @media(min-width: 600px) {
+            .modal-overlay { align-items: center; }
+            .modal-card { height: auto; max-height: 80vh; border-radius: 20px; border: 1px solid var(--ice-blue); transform: scale(0.9); }
+            .modal-overlay.open .modal-card { transform: scale(1); }
+        }
+        .modal-overlay.open .modal-card { transform: translateY(0); }
+
+        .modal-handle {
+            width: 40px; height: 4px; background: rgba(255,255,255,0.2);
+            border-radius: 4px; margin: 0 auto 20px;
+        }
+
+        .modal-header { text-align: center; margin-bottom: 20px; }
+        .modal-title { font-family: 'Rajdhani'; font-size: 2rem; font-weight: 800; color: white; margin: 0; }
+        .modal-sub { color: var(--ice-blue); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Segmented Control */
+        .modal-toggle {
+            display: flex; background: rgba(0,0,0,0.3);
+            border-radius: 8px; padding: 4px; margin-bottom: 25px;
+        }
+        .toggle-btn {
+            flex: 1; text-align: center; padding: 10px;
+            font-size: 0.8rem; font-weight: 600; color: var(--text-muted);
+            border-radius: 6px; cursor: pointer; transition: 0.2s;
+        }
+        .toggle-btn.active { background: rgba(255,255,255,0.1); color: white; }
+
+        /* Views */
+        .view-section { display: none; animation: fadeIn 0.3s ease; }
+        .view-section.active { display: block; }
+
+        /* Data Grid */
+        .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .data-item { background: rgba(255,255,255,0.03); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(255,255,255,0.05); }
+        .data-label { display: block; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 5px; }
+        .data-value { font-family: 'Rajdhani'; font-weight: 700; font-size: 1.2rem; color: white; }
+
+        /* Usage Lists */
+        .usage-list { margin: 0; padding: 0; list-style: none; margin-bottom: 20px; }
+        .usage-item { 
+            display: flex; align-items: flex-start; gap: 10px; 
+            padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.9rem; color: #ddd;
+        }
+        .usage-item i { margin-top: 3px; }
+        .usage-header { font-family: 'Rajdhani'; font-weight: 700; font-size: 1rem; margin-bottom: 10px; display: block; }
+        .text-green { color: var(--success-green); }
+        .text-red { color: var(--danger-red); }
+
+        .close-btn {
+            width: 100%; padding: 15px;
+            background: var(--ice-blue); color: #000;
+            border: none; border-radius: 12px;
+            font-family: 'Rajdhani'; font-weight: 700; font-size: 1.1rem;
+            cursor: pointer; margin-top: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">POLAR<span>VIS</span></div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">CATALOGUE</div>
+    </header>
+
+    <div class="tab-container">
+        <button class="tab-btn active" onclick="showTab('internal')">Internal</button>
+        <button class="tab-btn" onclick="showTab('external')">External</button>
+    </div>
+
+    <!-- INTERNAL FILMS -->
+    <div id="internal" class="film-container active">
+        <!-- Neutral -->
+        <div class="film-card cat-neutral" onclick="openModal('steel50')">
+            <div class="card-header-row"><h3 class="film-name">Steel 50 C</h3><span class="film-code">Neutral</span></div>
+            <span class="film-category">Glare Control</span>
+            <p class="film-desc">Subtle neutral tint reducing eye strain without darkening the room.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <div class="film-card cat-neutral" onclick="openModal('steel75')">
+            <div class="card-header-row"><h3 class="film-name">Steel 75 C</h3><span class="film-code">Light</span></div>
+            <span class="film-category">Deep Neutral</span>
+            <p class="film-desc">Extremely light appearance, maintaining natural views.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <!-- Mirror -->
+        <div class="film-card cat-mirror" onclick="openModal('silver50')">
+            <div class="card-header-row"><h3 class="film-name">Silver 50 C</h3><span class="film-code">Reflective</span></div>
+            <span class="film-category">Balanced Mirror</span>
+            <p class="film-desc">Good privacy and heat rejection without being too dark.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <div class="film-card cat-mirror" onclick="openModal('silver80')">
+            <div class="card-header-row"><h3 class="film-name">Silver 80 C</h3><span class="film-code">Dark</span></div>
+            <span class="film-category">High Performance</span>
+            <p class="film-desc">Maximum heat rejection and strong daytime privacy.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <!-- Color -->
+        <div class="film-card cat-color" onclick="openModal('gold80')">
+            <div class="card-header-row"><h3 class="film-name">Gold 80 C</h3><span class="film-code">Gold</span></div>
+            <span class="film-category">Architectural Colour</span>
+            <p class="film-desc">High-end gold reflective finish for a distinctive look.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <div class="film-card cat-color" onclick="openModal('blue80')">
+            <div class="card-header-row"><h3 class="film-name">Blue 80 C</h3><span class="film-code">Blue</span></div>
+            <span class="film-category">Architectural Colour</span>
+            <p class="film-desc">Modern blue reflective tint.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <div class="film-card cat-color" onclick="openModal('bronze80')">
+            <div class="card-header-row"><h3 class="film-name">Bronze 80 C</h3><span class="film-code">Bronze</span></div>
+            <span class="film-category">Architectural Colour</span>
+            <p class="film-desc">Warm bronze finish, complements brickwork.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <div class="film-card cat-color" onclick="openModal('copper80')">
+            <div class="card-header-row"><h3 class="film-name">Copper 80 C</h3><span class="film-code">Copper</span></div>
+            <span class="film-category">Architectural Colour</span>
+            <p class="film-desc">Deep copper tone with industrial heat performance.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <!-- Insulation -->
+        <div class="film-card cat-insulation" onclick="openModal('solar50')">
+            <div class="card-header-row"><h3 class="film-name">Solar 50 C</h3><span class="film-code">Low-E</span></div>
+            <span class="film-category">Thermal Insulation</span>
+            <p class="film-desc">Retains interior heat in winter, rejects summer sun.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <div class="film-card cat-insulation" onclick="openModal('solar80')">
+            <div class="card-header-row"><h3 class="film-name">Solar 80 C</h3><span class="film-code">Max Low-E</span></div>
+            <span class="film-category">Max Insulation</span>
+            <p class="film-desc">Ultimate all-season film for energy efficiency.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+    </div>
+
+    <!-- EXTERNAL FILMS -->
+    <div id="external" class="film-container">
+        <div class="film-card cat-mirror" onclick="openModal('silver80xc')">
+            <div class="card-header-row"><h3 class="film-name">Silver 80 XC</h3><span class="film-code">Ext. Max</span></div>
+            <span class="film-category">External High Heat</span>
+            <p class="film-desc">Stops heat before it enters. Highest possible rejection.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <div class="film-card cat-mirror" onclick="openModal('silver44xc')">
+            <div class="card-header-row"><h3 class="film-name">Silver 44 XC</h3><span class="film-code">Ext. Light</span></div>
+            <span class="film-category">External Balanced</span>
+            <p class="film-desc">Good balance of light intake and heat rejection.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <div class="film-card cat-tech" onclick="openModal('spectra333')">
+            <div class="card-header-row"><h3 class="film-name">Spectra 333 XC</h3><span class="film-code">Ceramic</span></div>
+            <span class="film-category">Nano-Ceramic</span>
+            <p class="film-desc">Rejects infrared heat without changing the look of glass.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+        <div class="film-card cat-tech" onclick="openModal('clarity245')">
+            <div class="card-header-row"><h3 class="film-name">Clarity 245 XC</h3><span class="film-code">Neutral</span></div>
+            <span class="film-category">External Neutral</span>
+            <p class="film-desc">Upgrades performance with zero aesthetic change.</p>
+            <span class="tap-hint">Tap for Full Data <i class="fa-solid fa-arrow-right"></i></span>
+        </div>
+    </div>
+
+    <!-- MODAL POPUP -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+        <div class="modal-card">
+            <div class="modal-handle"></div>
+            
+            <div class="modal-header">
+                <h2 class="modal-title" id="mTitle">Film Name</h2>
+                <span class="modal-sub" id="mSub">Category</span>
+            </div>
+            
+            <div class="modal-toggle">
+                <div class="toggle-btn active" id="btnSpecs" onclick="switchView('specs')">DATA SHEET</div>
+                <div class="toggle-btn" id="btnUsage" onclick="switchView('usage')">BEST USE</div>
+            </div>
+
+            <!-- View 1: Specs -->
+            <div id="viewSpecs" class="view-section active">
+                <div class="data-grid">
+                    <div class="data-item"><span class="data-label">VLT (Light In)</span><span class="data-value" id="mVLT">--%</span></div>
+                    <div class="data-item"><span class="data-label">Solar Rejected</span><span class="data-value" id="mTSER">--%</span></div>
+                    <div class="data-item"><span class="data-label">Glare Reduction</span><span class="data-value" id="mGlare">--%</span></div>
+                    <div class="data-item"><span class="data-label">U-Value</span><span class="data-value" id="mUVal">--</span></div>
+                    <div class="data-item"><span class="data-label">UV Block</span><span class="data-value" id="mUV">99%</span></div>
+                    <div class="data-item"><span class="data-label">Structure</span><span class="data-value" id="mPly">--</span></div>
+                    <div class="data-item"><span class="data-label">Thickness</span><span class="data-value" id="mThick">--μ</span></div>
+                    <div class="data-item"><span class="data-label">Application</span><span class="data-value" id="mSide">--</span></div>
+                </div>
+            </div>
+
+            <!-- View 2: Usage -->
+            <div id="viewUsage" class="view-section">
+                <span class="usage-header text-green">IDEAL FOR:</span>
+                <ul class="usage-list" id="listIdeal">
+                    <!-- Populated by JS -->
+                </ul>
+
+                <span class="usage-header text-red">AVOID / CAUTION:</span>
+                <ul class="usage-list" id="listAvoid">
+                    <!-- Populated by JS -->
+                </ul>
+            </div>
+
+            <button class="close-btn" onclick="toggleModal(false)">CLOSE</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA SHEET DATABASE ---
+        const filmData = {
+            'steel50': { 
+                t: "Steel 50 C", s: "Neutral / Glare", vlt: "49%", tser: "42%", glare: "46%", u: "5.7", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Living rooms requiring light", "Basic glare issues", "Fade protection"],
+                avoid: ["Total privacy needs (too light)", "Severe heat problems"]
+            },
+            'steel75': { 
+                t: "Steel 75 C", s: "Deep Neutral", vlt: "75%", tser: "28%", glare: "22%", u: "5.8", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Shop fronts (visibility)", "Historic buildings", "Slight heat reduction"],
+                avoid: ["Bedrooms (no privacy)", "Heavy glare environments"]
+            },
+            'silver50': { 
+                t: "Silver 50 C", s: "Mirror Light", vlt: "50%", tser: "54%", glare: "48%", u: "5.6", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Offices needing light", "Modern homes", "Balanced privacy"],
+                avoid: ["Night-time privacy (mirrors inside)", "Triple glazing (thermal check)"]
+            },
+            'silver80': { 
+                t: "Silver 80 C", s: "Mirror Dark", vlt: "23%", tser: "80%", glare: "80%", u: "5.1", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Commercial offices", "Server rooms", "Warehouses", "Severe heat"],
+                avoid: ["Dark living rooms", "Laminated glass (Thermal Risk)", "Triple Glazing"]
+            },
+            'gold80': { 
+                t: "Gold 80 C", s: "Architectural", vlt: "15%", tser: "78%", glare: "83%", u: "5.1", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Statement buildings", "Gold effect glazing"],
+                avoid: ["Residential neutral homes", "Subtle requirements"]
+            },
+            'blue80': { 
+                t: "Blue 80 C", s: "Architectural", vlt: "15%", tser: "78%", glare: "83%", u: "5.1", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Modern office blocks", "Cool-tone aesthetics"],
+                avoid: ["Heritage properties"]
+            },
+            'bronze80': { 
+                t: "Bronze 80 C", s: "Architectural", vlt: "15%", tser: "78%", glare: "83%", u: "5.1", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Brick facades", "Warm aesthetic needs"],
+                avoid: ["Grey/Silver buildings"]
+            },
+            'copper80': { 
+                t: "Copper 80 C", s: "Architectural", vlt: "15%", tser: "78%", glare: "83%", u: "5.1", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Industrial look", "High heat rejection"],
+                avoid: ["Residential interiors"]
+            },
+            'solar50': { 
+                t: "Solar 50 C", s: "Insulation Low-E", vlt: "60%", tser: "56%", glare: "41%", u: "4.2", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Cold rooms", "Winter energy saving", "Single glazing upgrade"],
+                avoid: ["High glare environments"]
+            },
+            'solar80': { 
+                t: "Solar 80 C", s: "Max Low-E", vlt: "15%", tser: "82%", glare: "83%", u: "3.8", uv: "99%", ply: "2 Ply", thick: "50", side: "Internal",
+                ideal: ["Drafty windows", "Maximum energy efficiency", "Winter heat loss"],
+                avoid: ["Users wanting clear glass"]
+            },
+            'silver80xc': { 
+                t: "Silver 80 XC", s: "External Max", vlt: "16%", tser: "82%", glare: "84%", u: "5.1", uv: "99%", ply: "Ext.", thick: "60", side: "External",
+                ideal: ["Laminated glass", "Triple glazing", "Skylights", "Inaccessible interiors"],
+                avoid: ["Windy installation days", "Ground floor (vandalism risk)"]
+            },
+            'silver44xc': { 
+                t: "Silver 44 XC", s: "External Light", vlt: "44%", tser: "68%", glare: "55%", u: "5.1", uv: "99%", ply: "Ext.", thick: "60", side: "External",
+                ideal: ["Modern facades", "Balanced exterior appearance"],
+                avoid: ["Maximum privacy needs"]
+            },
+            'spectra333': { 
+                t: "Spectra 333 XC", s: "Nano-Ceramic", vlt: "75%", tser: "56%", glare: "29%", u: "5.1", uv: "99%", ply: "Ext.", thick: "75", side: "External",
+                ideal: ["Shop fronts", "Luxury homes", "Invisible protection"],
+                avoid: ["Privacy needs (it is clear)"]
+            },
+            'clarity245': { 
+                t: "Clarity 245 XC", s: "External Neutral", vlt: "59%", tser: "53%", glare: "40%", u: "5.8", uv: "99%", ply: "Ext.", thick: "65", side: "External",
+                ideal: ["Strict planning permission areas", "Listed buildings"],
+                avoid: ["High heat loads"]
+            }
+        };
+
+        function showTab(type) {
+            document.querySelectorAll('.film-container').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(type).classList.add('active');
+            event.target.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openModal(id) {
+            const data = filmData[id];
+            if(!data) return;
+
+            // Reset View
+            switchView('specs');
+
+            // Populate Text
+            document.getElementById('mTitle').innerText = data.t;
+            document.getElementById('mSub').innerText = data.s;
+            document.getElementById('mVLT').innerText = data.vlt;
+            document.getElementById('mTSER').innerText = data.tser;
+            document.getElementById('mGlare').innerText = data.glare;
+            document.getElementById('mUVal').innerText = data.u;
+            document.getElementById('mUV').innerText = data.uv;
+            document.getElementById('mPly').innerText = data.ply;
+            document.getElementById('mThick').innerText = data.thick + "μ";
+            document.getElementById('mSide').innerText = data.side;
+
+            // Populate Usage Lists
+            const idealList = document.getElementById('listIdeal');
+            const avoidList = document.getElementById('listAvoid');
+            idealList.innerHTML = '';
+            avoidList.innerHTML = '';
+
+            data.ideal.forEach(txt => {
+                const li = document.createElement('li');
+                li.className = 'usage-item';
+                li.innerHTML = `<i class="fa-solid fa-check text-green"></i> ${txt}`;
+                idealList.appendChild(li);
+            });
+
+            data.avoid.forEach(txt => {
+                const li = document.createElement('li');
+                li.className = 'usage-item';
+                li.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red"></i> ${txt}`;
+                avoidList.appendChild(li);
+            });
+
+            toggleModal(true);
+        }
+
+        function switchView(view) {
+            // Toggle Buttons
+            document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+            if(view === 'specs') document.getElementById('btnSpecs').classList.add('active');
+            else document.getElementById('btnUsage').classList.add('active');
+
+            // Toggle Content
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            if(view === 'specs') document.getElementById('viewSpecs').classList.add('active');
+            else document.getElementById('viewUsage').classList.add('active');
+        }
+
+        function toggleModal(show) {
+            const el = document.getElementById('modalOverlay');
+            if(show) el.classList.add('open');
+            else el.classList.remove('open');
+        }
+
+        function closeModal(e) {
+            if(e.target.id === 'modalOverlay') toggleModal(false);
+        }
+    </script>
+</body>
+</html>
